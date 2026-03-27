@@ -1,0 +1,5 @@
+/Troupe/bin/troupec dating-client.trp -o ./out/dating-client.js
+node /Troupe/rt/built/troupe.js -f=./out/dating-client.js --trustmap=../trustmaps/client.json --id=../ids/id-client.json
+Benign clients started... Waiting for datingServer to reply.
+
+>>> Main thread finished with value: ()@{}%{}

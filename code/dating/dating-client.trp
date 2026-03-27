@@ -1,0 +1,55 @@
+import lists
+
+let val serverNode = "QmTqb9L1r8v4E5B5Jc4wGCQNZo37W7HLzC4C4DfaAd2eMY"
+
+    fun spawn_benign (my_lev_val, name, year, gender, interests, hide_year_for_matches) =
+        spawn (fn () =>
+          let val my_auth = attenuate (authority, my_lev_val)
+              
+              val my_name = name raisedTo my_lev_val
+              val my_year = year raisedTo my_lev_val
+              val my_gender = gender raisedTo my_lev_val
+              val my_interests = interests raisedTo my_lev_val
+              
+              fun my_agent target_profile = 
+                  let val (t_lev, t_name, t_year, t_gender, t_interests) = target_profile
+                      
+                      val pref = true raisedTo t_lev
+                      
+                      val dec_name = declassify (my_name, my_auth, t_lev)
+                      val dec_gender = declassify (my_gender, my_auth, t_lev)
+                      val dec_interests = declassify (my_interests, my_auth, t_lev)
+                      val shared_year =
+                          if hide_year_for_matches
+                          then (0 raisedTo t_lev)
+                          else declassify (my_year, my_auth, t_lev)
+                      
+                      val pForTarget_unlab = (t_lev, dec_name, shared_year, dec_gender, dec_interests)
+                      val pForTarget = pForTarget_unlab raisedTo t_lev
+                      
+                  in (pref, pForTarget)
+                  end
+                  
+              val my_profile_tuple = (my_lev_val, my_name, my_year, my_gender, my_interests)
+              val my_pid = self ()
+              val msg = ("NEWPROFILE", (my_profile_tuple, my_agent, my_pid))
+              
+              val serverRef = whereis (serverNode, "datingServer")
+              val _ = send(serverRef, msg)
+              
+              fun loop () = 
+                  receive [
+                     hn ("NEWMATCH", match_profile) =>
+                         let val (m_lev, m_name, m_year, m_gender, m_interests) = match_profile
+                             val clean_name = declassify (m_name, my_auth, `{}`)
+                             val _ = printString (name ^ " received a match! The matched person is: " ^ clean_name ^ "\n")
+                         in loop () end
+                  ]
+          in loop ()
+          end
+        )
+in 
+   spawn_benign (`{alice}`, "Alice", 1995, true, ["reading", "hiking"], true);
+   spawn_benign (`{bob}`, "Bob", 1994, false, ["sports", "music"], false);
+   printString "Benign clients started... Waiting for datingServer to reply.\n"
+end

@@ -1,0 +1,59 @@
+import lists
+
+let fun process_matches new_cli state = 
+      case state of 
+        [] => ()
+      | (old_cli::rest) =>
+          let val (prof1, agent1, pid1) = new_cli
+              val (prof2, agent2, pid2) = old_cli
+              
+              val agent1_res = let pini authority val r = agent1 prof2 in r end
+              val agent2_res = let pini authority val r = agent2 prof1 in r end
+              
+              val dec_agent1_res = declassify (agent1_res, authority, `{}`)
+              val dec_agent2_res = declassify (agent2_res, authority, `{}`)
+              
+              val (pref1, p1For2) = dec_agent1_res
+              val (pref2, p2For1) = dec_agent2_res
+              
+              val dec_pref1 = declassify (pref1, authority, `{}`)
+              val dec_pref2 = declassify (pref2, authority, `{}`)
+              
+              val dec_p1For2 = declassify (p1For2, authority, `{}`)
+              val dec_p2For1 = declassify (p2For1, authority, `{}`)
+              
+              val _ = if dec_pref1 then
+                          if dec_pref2 then
+                              let val _ = printString "Match found! Exchanged tuples:\n"
+                                  val _ = printString "  to old client: "
+                                  val _ = print dec_p1For2
+                                  val _ = printString "  to new client: "
+                                  val _ = print dec_p2For1
+                                  val _ = send (pid2, ("NEWMATCH", dec_p1For2))
+                                  val _ = send (pid1, ("NEWMATCH", dec_p2For1))
+                                  val _ = printString ("Match found! Sent NEWMATCH to both clients.\n")
+                              in () end
+                          else ()
+                      else ()
+          in process_matches new_cli rest
+          end
+
+    fun server state =
+        receive [
+            hn ("NEWPROFILE", data) =>
+                let val _ = printString "New profile received"
+                    val _ = process_matches data state
+                in server (data::state)
+                end
+        ]
+
+    fun main () =       
+        let val thisNode = node (self ())
+            val _ = printString ("Running node with identifier: " ^ thisNode)
+            val _ = register ("datingServer", spawn (fn () => server []), authority)
+        in  
+            (* send (whereis ("@dispatcher", "dispatcher"), ("DISPATCH", thisNode));  *)
+            ()
+        end
+in main ()
+end
