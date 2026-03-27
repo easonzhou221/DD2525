@@ -2,7 +2,7 @@ import lists
 
 let val serverNode = "QmTqb9L1r8v4E5B5Jc4wGCQNZo37W7HLzC4C4DfaAd2eMY"
 
-    fun spawn_benign (my_lev_val, name, year, gender, interests, hide_year_for_matches) =
+    fun spawn_benign (my_lev_val, name, year, gender, interests, hide_year_for_matches, only_like_before_1995) =
         spawn (fn () =>
           let val my_auth = attenuate (authority, my_lev_val)
               
@@ -14,7 +14,10 @@ let val serverNode = "QmTqb9L1r8v4E5B5Jc4wGCQNZo37W7HLzC4C4DfaAd2eMY"
               fun my_agent target_profile = 
                   let val (t_lev, t_name, t_year, t_gender, t_interests) = target_profile
                       
-                      val pref = true raisedTo t_lev
+                      val pref =
+                          if only_like_before_1995
+                          then (t_year < 1995)
+                          else (true raisedTo t_lev)
                       
                       val dec_name = declassify (my_name, my_auth, t_lev)
                       val dec_gender = declassify (my_gender, my_auth, t_lev)
@@ -49,7 +52,7 @@ let val serverNode = "QmTqb9L1r8v4E5B5Jc4wGCQNZo37W7HLzC4C4DfaAd2eMY"
           end
         )
 in 
-   spawn_benign (`{alice}`, "Alice", 1995, true, ["reading", "hiking"], true);
-   spawn_benign (`{bob}`, "Bob", 1994, false, ["sports", "music"], false);
+   spawn_benign (`{alice}`, "Alice", 1995, true, ["reading", "hiking"], true, true);
+   spawn_benign (`{bob}`, "Bob", 2000, false, ["sports", "music"], false, false);
    printString "Benign clients started... Waiting for datingServer to reply.\n"
 end
